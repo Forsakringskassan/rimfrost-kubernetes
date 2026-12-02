@@ -1,6 +1,7 @@
 replicaCount: 1
 
 quarkusDefaults:
+  terminationGracePeriodSeconds: 5
   resources:
     requests:
       memory: "512Mi"

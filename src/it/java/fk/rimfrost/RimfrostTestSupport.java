@@ -16,6 +16,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -1025,6 +1026,7 @@ abstract class RimfrostTestSupport
    static void restartDeployment(String deploymentName) throws IOException, InterruptedException
    {
       System.out.println("Restarting deployment: " + deploymentName);
+      var oldPods = podsOf(deploymentName);
       var process = new ProcessBuilder("kubectl", "rollout", "restart", "deployment/" + deploymentName)
             .redirectInput(ProcessBuilder.Redirect.INHERIT)
             .redirectOutput(ProcessBuilder.Redirect.PIPE)
@@ -1045,6 +1047,53 @@ abstract class RimfrostTestSupport
       {
          fail("kubectl rollout status timed out for " + deploymentName);
       }
+      if (!oldPods.isEmpty())
+      {
+         var args = new ArrayList<>(List.of("kubectl", "wait", "--for=delete", "--timeout=120s"));
+         args.addAll(oldPods);
+         var oldPodsDeleteWait = new ProcessBuilder(args)
+               .redirectInput(ProcessBuilder.Redirect.INHERIT)
+               .redirectOutput(ProcessBuilder.Redirect.PIPE)
+               .redirectErrorStream(true)
+               .start();
+         drainSubprocessIO(oldPodsDeleteWait.getInputStream());
+         if (oldPodsDeleteWait.waitFor() != 0)
+         {
+            fail("kubectl old pods shutdown wait timed out for " + deploymentName);
+         }
+      }
+   }
+
+   private static List<String> podsOf(String deploymentName) throws IOException, InterruptedException
+   {
+      var selectorLookup = new ProcessBuilder("kubectl", "get", "deployment/" + deploymentName,
+            "--request-timeout=30s", "-o",
+            "go-template={{range $k,$v := .spec.selector.matchLabels}}{{$k}}={{$v}},{{end}}")
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start();
+      var selector = new String(selectorLookup.getInputStream().readAllBytes(), UTF_8).strip();
+      if (selectorLookup.waitFor() != 0)
+      {
+         fail("Failed to look up deployment " + deploymentName);
+      }
+      if (selector.isEmpty())
+      {
+         fail("Deployment " + deploymentName + " has no selector");
+      }
+      selector = selector.substring(0, selector.length() - 1); // drop the trailing comma
+
+      var podLookup = new ProcessBuilder("kubectl", "get", "pods", "-l", selector,
+            "--request-timeout=30s", "-o", "name")
+            .redirectError(ProcessBuilder.Redirect.DISCARD)
+            .start();
+      var pods = new String(podLookup.getInputStream().readAllBytes(), UTF_8).lines()
+            .filter(line -> !line.isBlank())
+            .toList();
+      if (podLookup.waitFor() != 0)
+      {
+         fail("Failed to list pods for deployment " + deploymentName);
+      }
+      return pods;
    }
 
    /**

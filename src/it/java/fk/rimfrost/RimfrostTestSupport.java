@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
@@ -95,6 +96,9 @@ abstract class RimfrostTestSupport
    /** Handläggare (varde) currently holding the OUL task per handläggning. */
    private static final Map<UUID, String> ASSIGNED_HANDLAGGARE = new ConcurrentHashMap<>();
 
+   /** Port forwarding processes started by the test. **/
+   private static final List<Process> startedPortForwards = new CopyOnWriteArrayList<>();
+
    /**
     * Regel endpoints resolve the caller through the identity service and require the caller to be
     * assigned the OUL task, so send the token of the handläggare that currently holds it.
@@ -141,6 +145,7 @@ abstract class RimfrostTestSupport
 
    static
    {
+      Runtime.getRuntime().addShutdownHook(new Thread(() -> startedPortForwards.forEach(Process::destroy)));
       mapper.registerModule(new JavaTimeModule());
    }
 
@@ -1077,48 +1082,57 @@ abstract class RimfrostTestSupport
          String baseUrl, int timeoutSeconds) throws IOException, InterruptedException
    {
       System.out.println("Waiting for " + serviceName + " (" + baseUrl + ", restarting port-forward as needed)");
-      new ProcessBuilder("sh", "-c", "pkill -f 'kubectl port-forward.*" + localPort + "' 2>/dev/null; true")
-            .start().waitFor();
       var deadline = java.time.Instant.now().plusSeconds(timeoutSeconds);
-      Process pf = startPortForward(serviceName, localPort, remotePort);
+      Process pf = null;
       while (true)
       {
-         if (!pf.isAlive())
+         if (isServiceHealthy(baseUrl))
          {
-            pf = startPortForward(serviceName, localPort, remotePort);
-            Thread.sleep(500);
+            System.out.println("Service ready: " + serviceName);
+            return;
          }
-         else
+         if (pf == null || !pf.isAlive())
          {
-            try
-            {
-               var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(baseUrl + "/q/health"))
-                     .GET()
-                     .timeout(java.time.Duration.ofSeconds(5))
-                     .build();
-               var response = client.send(request, java.net.http.HttpResponse.BodyHandlers.discarding());
-               if (response.statusCode() < 500)
-               {
-                  System.out.println("Service ready: " + serviceName);
-                  return;
-               }
-            }
-            catch (Exception ignored)
-            {
-            }
+            new ProcessBuilder("sh", "-c", "pkill -f 'kubectl port-forward.* " + localPort + ":' 2>/dev/null; true")
+                  .start().waitFor();
+            pf = startPortForward(serviceName, localPort, remotePort);
          }
          if (java.time.Instant.now().isAfter(deadline))
+         {
             fail("Service not ready after " + timeoutSeconds + "s: " + baseUrl + "/q/health");
+         }
          Thread.sleep(1000);
       }
    }
 
+   private static boolean isServiceHealthy(String baseUrl)
+   {
+      try
+      {
+         var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(baseUrl + "/q/health"))
+               .GET()
+               .timeout(java.time.Duration.ofSeconds(5))
+               .build();
+         var response = client.send(request, java.net.http.HttpResponse.BodyHandlers.discarding());
+         return response.statusCode() < 500;
+      }
+      catch (Exception ignored)
+      {
+      }
+
+      return false;
+   }
+
    private static Process startPortForward(String serviceName, int localPort, int remotePort) throws IOException
    {
-      return new ProcessBuilder("kubectl", "port-forward", "service/" + serviceName, localPort + ":" + remotePort)
+      var pf = new ProcessBuilder("kubectl", "port-forward", "service/" + serviceName, localPort + ":" + remotePort)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD)
             .redirectError(ProcessBuilder.Redirect.DISCARD)
             .start();
+      startedPortForwards.removeIf(p -> !p.isAlive()); // prune exited forwards so the list doesn't grow
+      startedPortForwards.add(pf);
+
+      return pf;
    }
 
    // Based on solution from https://github.com/allegro/embedded-elasticsearch/pull/48

@@ -13,8 +13,9 @@ rm -f helm-chart/Chart.lock
 echo "🛑 Stopping Minikube..."
 minikube stop
 
-if [ -f portforward.pid ]; then
-    echo "🛑 Stopping port-forward..."
-    kill "$(cat portforward.pid)" 2>/dev/null || true
-    rm -f portforward.pid
-fi
+for pid_file in portforward_*.pid; do
+  [ -f "$pid_file" ] && { kill -- "-$(cat "$pid_file")" 2>/dev/null || true; }
+  rm -f "$pid_file"
+done
+
+rm -f portforward_*.log || true

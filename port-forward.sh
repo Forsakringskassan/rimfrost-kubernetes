@@ -1,7 +1,7 @@
 #!/bin/bash
 echo "Stopping any existing port-forwards..."
 for pid_file in portforward_*.pid; do
-  [ -f "$pid_file" ] && kill "$(cat "$pid_file")" 2>/dev/null && rm "$pid_file"
+  [ -f "$pid_file" ] && kill -- "-$(cat "$pid_file")" 2>/dev/null && rm "$pid_file"
 done
 
 echo "Waiting for all deployments to be ready..."
@@ -17,7 +17,7 @@ forward_service() {
     | grep -- "$pattern" | head -n 1 | tr -d '[:space:]')
   if [ -n "$svc" ]; then
     echo "Starting port-forward: service/$svc $local_port:$remote_port"
-    nohup bash -c "while true; do kubectl port-forward \"service/$svc\" \"$local_port:$remote_port\"; sleep 2; done" \
+    setsid nohup bash -c "while true; do kubectl port-forward \"service/$svc\" \"$local_port:$remote_port\"; sleep 2; done" \
       > "portforward_${log_name}.log" 2>&1 &
     echo $! > "portforward_${log_name}.pid"
   else
@@ -61,7 +61,7 @@ forward_service '-kommunicering-fe$' 8906 regel_kommunicering_fe
 
 # Port forwarding to kafka external nodeport listener
 echo "Starting port-forward: svc/dev-kafka-dev-kafka-combined-0 9094:9094"
-nohup kubectl port-forward svc/dev-kafka-dev-kafka-combined-0 9094:9094 >> portforward.log 2>&1 &
+setsid nohup kubectl port-forward svc/dev-kafka-dev-kafka-combined-0 9094:9094 >> portforward_kafka.log 2>&1 &
 echo $! > portforward_kafka.pid
 
 wait_for_health() {
@@ -106,7 +106,7 @@ if [ "${1:-}" = "--debug" ]; then
     | grep -- '-rtf-manuell$' | head -n 1)
   if [ -n "$pod" ]; then
     echo "Starting debug port-forward: pod/$pod 5005:5005"
-    nohup kubectl port-forward "pod/$pod" 5005:5005 > portforward_rtf_manuell_debug.log 2>&1 &
+    setsid nohup kubectl port-forward "pod/$pod" 5005:5005 > portforward_rtf_manuell_debug.log 2>&1 &
     echo $! > portforward_rtf_manuell_debug.pid
   else
     echo "No pod matching '-rtf-manuell' found — skipping debug port-forward."

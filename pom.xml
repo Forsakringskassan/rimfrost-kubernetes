@@ -132,7 +132,6 @@
               <executable>bash</executable>
               <arguments>
                 <argument>${project.basedir}/deploy.sh</argument>
-                <argument>--pf</argument>
               </arguments>
             </configuration>
           </execution>

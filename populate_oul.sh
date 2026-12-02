@@ -44,15 +44,11 @@ function create_customer_need_flow() {
     return 0
 }
 
-# Reaching the plain "/regel/rtf-manuell" task previously required triggering
-# komplettering (personnummer missing) and then resolving it via the
-# komplettering PATCH/done endpoints. typId "personnummer" (the literal
-# string, not the reference-data UUID) is normally only ever written by
-# registerSvar() — the komplettering PATCH handler — once a handläggare
-# supplies the missing personnummer. Sending that literal value directly here
-# satisfies checkKomplettering() immediately, so this request already meets
-# the condition from the start: no komplettering step is triggered at all,
-# and the plain rtf-manuell task is created straight away.
+# Creates a yrkande that already meets every condition in
+# rtf-manuell-komplettering's isKompletteringRequired(): an individ with the
+# personnummer typId, an avsikt, and a complete "folkbokforing"
+# sakfrågeställningstagande. No komplettering step is triggered, so the plain
+# "/regel/rtf-manuell" task is created straight away.
 function create_yrkande_for_rtf_manuell() {
     INDIVID_ID="$1"
     FROM="$2"
@@ -69,7 +65,7 @@ function create_yrkande_for_rtf_manuell() {
                 "rollerIYrkande": [
                     {
                         "individ": {
-                            "typId": "personnummer",
+                            "typId": "c5f2e2b4-9143-4160-8f4b-30c172f0ac05",
                             "varde": "'"${INDIVID_ID}"'"
                         },
                         "yrkandeRollId": "80f5f41f-9e55-4fc2-a076-ad5a651e0a9d"
@@ -79,6 +75,10 @@ function create_yrkande_for_rtf_manuell() {
                     {
                         "objektTypId": "ERSATTNING",
                         "data": "{\"id\":\"e7ed3e20-a13d-4978-8523-0426f7ce4b6c\",\"version\":1,\"belopp\":40000,\"berakningsgrund\":0,\"ersattningstyp\":{\"id\":\"042bd313-d5ef-4886-97c5-e0a1c828baca\", \"namn\":\"HUNDBIDRAG\"},\"omfattningProcent\":100,\"beslutsutfall\":\"FU\",\"from\":\"'"${FROM:0:10}"'\",\"tom\":\"'"${TO:0:10}"'\",\"yrkandeStatus\":\"e27da561-a8db-4513-8272-ef652b097b16\"}"
+                    },
+                    {
+                        "objektTypId": "folkbokforing",
+                        "data": "{\"fornamn\":\"Test\",\"efternamn\":\"Testsson\",\"kon\":\"K\",\"utdelningsadress\":\"Testgatan 1\",\"postnummer\":\"12345\",\"postort\":\"Teststad\"}"
                     }
                 ],
                 "handlaggningspecifikationId": "7aa3a1ea-31fd-4049-8a9e-128fe07f4cbe",

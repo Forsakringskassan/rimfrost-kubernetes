@@ -14,8 +14,16 @@ echo "🛑 Stopping Minikube..."
 minikube stop
 
 for pid_file in portforward_*.pid; do
-  [ -f "$pid_file" ] && { kill -- "-$(cat "$pid_file")" 2>/dev/null || true; }
-  rm -f "$pid_file"
+  if [ -f "$pid_file" ]; then
+    _pid=$(cat "$pid_file")
+    if command -v setsid &>/dev/null; then
+      kill -- "-$_pid" 2>/dev/null || true
+    else
+      pkill -P "$_pid" 2>/dev/null || true
+      kill "$_pid" 2>/dev/null || true
+    fi
+    rm -f "$pid_file"
+  fi
 done
 
 rm -f portforward_*.log || true

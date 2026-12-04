@@ -541,6 +541,9 @@ apache:
     # templates/apache.yaml. The published image sends no CORS headers,
     # needed because remote micro-frontends load cross-origin from the shell.
     cors: true
+    # Client-side router: reloads and deep links (/items/<id>) need the SPA
+    # fallback in templates/apache.yaml. Micro-frontends have no router.
+    spa: true
   - name: portal-admin-fe
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-portal-admin-fe
@@ -548,6 +551,7 @@ apache:
     runtimeConfig:
       RUNTIME_BFF_URL: http://localhost:9091
     cors: true
+    spa: true
   - name: rtf-manuell-fe
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-rtf-manuell-fe

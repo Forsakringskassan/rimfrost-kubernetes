@@ -82,6 +82,19 @@ ger Nej.
   personnummer och folkbokföring redan finns, och sedan bekräfta beslut och kommunicering
   igen. När den andra kommuniceringen ger `KundAccepterat` ska handläggningen avslutas.
 
+### RK-FR-06 — Omladdning och djuplänkar i portalerna
+
+Helm-chartens startkommando för frontendarna ersätter imagens eget. Appar med egen router behöver
+därför en SPA-fallback i chartet (`spa: true` i `values.yaml`). (FKPOC-1572)
+
+- **RK-FR-06.1** Omladdning av valfri route i portal-handlaggare (t.ex. `/items/<id>`) ska ladda
+  portalen och visa rätt vy, inte ge 404.
+- **RK-FR-06.2** Omladdning av valfri route i portal-admin-fe (t.ex. `/operativa-uppgifter`,
+  `/sorteringsordningar/<id>/redigera`) ska ladda adminportalen och visa rätt vy, inte ge 404.
+- **RK-FR-06.3** Fallbacken ska inte påverka befintliga filer, `remoteEntry.js` eller
+  CORS-huvudena för mikrofrontendarna. Filer som appen laddar med relativ sökväg under en
+  djuplänk (t.ex. `/items/assets/...`) ska serveras från webbroten.
+
 ## Avgränsning
 
 - Informationsaccess-scenariot omfattar när en regel öppnas. Om portalens uppgiftslista ska loggas är en öppen

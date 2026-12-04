@@ -41,6 +41,43 @@ data:
         Header always set Access-Control-Allow-Methods "GET, OPTIONS"
     </IfModule>
 {{- end }}
+{{- if .spa }}
+---
+# SPA fallback for apps with a client-side router (portal-handlaggare,
+# portal-admin-fe): a reload or deep link such as /items/<id> must serve
+# index.html instead of 404. Existing files and directories (assets,
+# remoteEntry.js, runtime-config.js) are served as before. Kept here because
+# the start command below replaces the image's own (which is what loads
+# portal-handlaggare's apache-spa.conf) and portal-admin-fe's image has no
+# fallback at all (FKPOC-1572).
+#
+# The apps are built with Vite base "./", so index.html loads
+# ./runtime-config.js and ./assets/... relative to the current URL. On
+# /items/<id> the browser asks for /items/assets/..., which does not exist.
+# The first rule serves such a request from the web root when the file
+# exists there; without it the fallback would answer with index.html and
+# the app would not start.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ $.Release.Name }}-{{ .name }}-spa-config
+  labels:
+    app.kubernetes.io/name: template-chart
+    app.kubernetes.io/instance: {{ $.Release.Name }}
+    app.kubernetes.io/component: {{ .name }}
+data:
+  spa.conf: |
+    <Directory "/usr/local/apache2/htdocs">
+        RewriteEngine On
+        RewriteRule ^index\.html$ - [L]
+        RewriteCond %{REQUEST_FILENAME} !-f
+        RewriteCond %{DOCUMENT_ROOT}/$1 -f
+        RewriteRule ^.+?/((?:assets/)?[^/]+\.[A-Za-z0-9]+)$ /$1 [L]
+        RewriteCond %{REQUEST_FILENAME} !-f
+        RewriteCond %{REQUEST_FILENAME} !-d
+        RewriteRule . /index.html [L]
+    </Directory>
+{{- end }}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -72,7 +109,7 @@ spec:
         - name: {{ .name }}
           image: "{{ .image.repository }}:{{ .image.tag }}"
           imagePullPolicy: {{ default "Always" .image.pullPolicy }}
-          {{- if .cors }}
+          {{- if or .cors .spa }}
           command: ["/bin/bash", "-c"]
           args:
             - |
@@ -84,7 +121,13 @@ spec:
               sed -i "s|#PidFile logs/httpd.pid|PidFile /tmp/apache2/run/httpd.pid|" /tmp/httpd.conf
               echo "PidFile /tmp/apache2/run/httpd.pid" >> /tmp/httpd.conf
               echo "ServerName localhost" >> /tmp/httpd.conf
+              {{- if .cors }}
               echo "Include /usr/local/apache2/conf/cors.conf" >> /tmp/httpd.conf
+              {{- end }}
+              {{- if .spa }}
+              sed -i "s|#LoadModule rewrite_module|LoadModule rewrite_module|" /tmp/httpd.conf
+              echo "Include /usr/local/apache2/conf/k8s-spa.conf" >> /tmp/httpd.conf
+              {{- end }}
               httpd -D FOREGROUND -f /tmp/httpd.conf
           {{- end }}
           ports:
@@ -118,7 +161,7 @@ spec:
           resources:
 {{ toYaml (default $defaultResources .resources) | indent 12 }}
           {{- end }}
-          {{- if or .runtimeConfig .cors }}
+          {{- if or .runtimeConfig .cors .spa }}
           volumeMounts:
             {{- if .runtimeConfig }}
             - name: runtime-config
@@ -130,6 +173,12 @@ spec:
               mountPath: /usr/local/apache2/conf/cors.conf
               subPath: cors.conf
             {{- end }}
+            {{- if .spa }}
+            # Own path, so it never shadows the image's own conf/spa.conf.
+            - name: spa-config
+              mountPath: /usr/local/apache2/conf/k8s-spa.conf
+              subPath: spa.conf
+            {{- end }}
       volumes:
         {{- if .runtimeConfig }}
         - name: runtime-config
@@ -140,6 +189,11 @@ spec:
         - name: cors-config
           configMap:
             name: {{ $.Release.Name }}-{{ .name }}-cors-config
+        {{- end }}
+        {{- if .spa }}
+        - name: spa-config
+          configMap:
+            name: {{ $.Release.Name }}-{{ .name }}-spa-config
         {{- end }}
           {{- end }}
 

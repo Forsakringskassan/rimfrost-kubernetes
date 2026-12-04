@@ -22,10 +22,12 @@ data:
 {{- if .cors }}
 ---
 # Interim k8s-only workaround: the published FE images ship no CORS headers
-# and no config Include hook, so this reconstructs their (verified, see
-# git history) start-httpd.sh verbatim and adds one Include line for
-# cors.conf below. The real fix belongs in each FE repo's own Apache
-# config (FKPOC-1041 follow-up) — remove this once that ships.
+# and no config Include hook, so the Deployment below reconstructs their
+# (verified, see git history) start-httpd.sh verbatim and adds an Include
+# line for cors.conf (cors: true) and, for apps with spa: true, enables
+# rewrite_module and includes k8s-spa.conf (see the spa ConfigMap). The real
+# fix belongs in each FE repo's own Apache config (FKPOC-1041 follow-up) —
+# remove this once that ships.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -68,11 +70,16 @@ metadata:
 data:
   spa.conf: |
     <Directory "/usr/local/apache2/htdocs">
+        Options -Indexes
         RewriteEngine On
         RewriteRule ^index\.html$ - [L]
         RewriteCond %{REQUEST_FILENAME} !-f
         RewriteCond %{DOCUMENT_ROOT}/$1 -f
         RewriteRule ^.+?/((?:assets/)?[^/]+\.[A-Za-z0-9]+)$ /$1 [L]
+        # A missing build file (e.g. an old chunk hash after a redeploy) gets a
+        # real 404 instead of index.html. Only assets/ is excluded, not file
+        # extensions, since route segments such as item ids may contain dots.
+        RewriteCond %{REQUEST_URI} !/assets/
         RewriteCond %{REQUEST_FILENAME} !-f
         RewriteCond %{REQUEST_FILENAME} !-d
         RewriteRule . /index.html [L]

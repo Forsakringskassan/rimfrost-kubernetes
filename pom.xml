@@ -92,7 +92,7 @@
     <dependency>
       <groupId>se.fk.rimfrost.framework.regel.kommuniceringsutfall</groupId>
       <artifactId>rimfrost-framework-regel-kommuniceringsutfall-openapi-jaxrs-spec</artifactId>
-      <version>0.0.1</version>
+      <version>0.0.2</version>
     </dependency>
     <dependency>
       <groupId>com.fasterxml.jackson.datatype</groupId>

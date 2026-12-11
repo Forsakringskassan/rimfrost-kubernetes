@@ -82,7 +82,7 @@
     <dependency>
       <groupId>se.fk.rimfrost.service.identitet.prenumeration.test</groupId>
       <artifactId>rimfrost-service-identitet-prenumeration-test-openapi-jaxrs-spec</artifactId>
-      <version>0.0.2</version>
+      <version>0.1.0</version>
     </dependency>
     <dependency>
       <groupId>se.fk.rimfrost</groupId>

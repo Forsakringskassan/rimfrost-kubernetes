@@ -83,7 +83,7 @@ quarkus:
   - name: vah
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-vard-av-husdjur
-      tag: 1.4.0
+      tag: 1.4.1
     env:
       - name: MP_MESSAGING_CONNECTOR_SMALLRYE_KAFKA_BOOTSTRAP_SERVERS
         value: "dev-kafka-kafka-bootstrap:9092"
@@ -100,7 +100,7 @@ quarkus:
   - name: vab
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-vard-av-boskap
-      tag: 0.2.0
+      tag: 0.2.1
     env:
       - name: MP_MESSAGING_CONNECTOR_SMALLRYE_KAFKA_BOOTSTRAP_SERVERS
         value: "dev-kafka-kafka-bootstrap:9092"
@@ -129,7 +129,7 @@ quarkus:
   - name: rtf-manuell
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-rtf-manuell
-      tag: 1.5.0
+      tag: 1.5.1
     env:
       - name: MP_MESSAGING_CONNECTOR_SMALLRYE_KAFKA_BOOTSTRAP_SERVERS
         value: "dev-kafka-kafka-bootstrap:9092"
@@ -161,7 +161,7 @@ quarkus:
   - name: rtf-manuell-komplettering
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-rtf-manuell-komplettering
-      tag: 0.2.0
+      tag: 0.2.1
     env:
       - name: MP_MESSAGING_CONNECTOR_SMALLRYE_KAFKA_BOOTSTRAP_SERVERS
         value: "dev-kafka-kafka-bootstrap:9092"
@@ -264,10 +264,28 @@ quarkus:
       repository: ghcr.io/forsakringskassan/rimfrost-service-permissions
       tag: 0.0.1
     waitForKafka: false
+  - name: individ
+    image:
+      repository: ghcr.io/forsakringskassan/rimfrost-service-individ
+      tag: 0.0.2
+    waitForKafka: false
+  - name: informationsregistrering
+    image:
+      repository: ghcr.io/forsakringskassan/rimfrost-service-informationsregistrering
+      tag: 0.0.1
+    waitForKafka: false
+  - name: informationsutbyte
+    image:
+      repository: ghcr.io/forsakringskassan/rimfrost-service-informationsutbyte
+      tag: 0.0.2
+    env:
+      - name: INFORMATIONSREGISTRERING_API_BASE_URL
+        value: "http://rimfrost-k8s-informationsregistrering:8080"
+    waitForKafka: false
   - name: workflow
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-service-workflow
-      tag: 0.3.0
+      tag: 0.3.1
     env:
       - name: MP_MESSAGING_CONNECTOR_SMALLRYE_KAFKA_BOOTSTRAP_SERVERS
         value: "dev-kafka-kafka-bootstrap:9092"
@@ -284,7 +302,7 @@ quarkus:
   - name: portal-bff
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-portal-bff
-      tag: 2.3.1
+      tag: 2.3.2
     containerPort: 9001
     servicePort: 9001
     env:
@@ -343,7 +361,7 @@ quarkus:
   - name: portal-admin-bff
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-portal-admin-bff
-      tag: 0.0.5
+      tag: 0.1.0
     containerPort: 9091
     servicePort: 9091
     env:
@@ -385,7 +403,7 @@ quarkus:
   - name: rtf-manuell-komplettering-bff
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-rtf-manuell-komplettering-bff
-      tag: 0.0.4
+      tag: 0.1.0
     containerPort: 9004
     servicePort: 9004
     env:
@@ -434,7 +452,7 @@ quarkus:
   - name: regel-kommunicering-bff
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-kommunicering-bff
-      tag: 0.0.2
+      tag: 0.1.1
     containerPort: 9007
     servicePort: 9007
     env:
@@ -456,6 +474,20 @@ quarkus:
       - name: QUARKUS_HTTP_PORT
         value: "9007"
     waitForKafka: true
+  - name: informationsutbyte-bff
+    image:
+      repository: ghcr.io/forsakringskassan/rimfrost-service-informationsutbyte-bff
+      tag: 0.0.1
+    containerPort: 9008
+    servicePort: 9008
+    env:
+      - name: INFORMATIONSUTBYTE_URL
+        value: "http://rimfrost-k8s-informationsutbyte:8080"
+      - name: INDIVID_URL
+        value: "http://rimfrost-k8s-individ:8080"
+      - name: CORS_ORIGINS
+        value: "http://localhost:3000,http://localhost:3030,http://localhost:8894"
+    waitForKafka: false
   - name: template-micro-fe-bff
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-template-micro-fe-bff
@@ -532,7 +564,7 @@ apache:
   - name: portal-handlaggare
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-portal-handlaggare
-      tag: 0.5.1
+      tag: 0.5.2
     # Browser-facing: the FE calls the BFF from the host machine via
     # port-forward.sh's localhost tunnel, same as each app's VITE_BFF_URL default.
     runtimeConfig:
@@ -547,7 +579,7 @@ apache:
   - name: portal-admin-fe
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-portal-admin-fe
-      tag: 0.0.3
+      tag: 0.1.1
     runtimeConfig:
       RUNTIME_BFF_URL: http://localhost:9091
     cors: true
@@ -555,28 +587,28 @@ apache:
   - name: rtf-manuell-fe
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-rtf-manuell-fe
-      tag: 0.0.6
+      tag: 0.1.0
     runtimeConfig:
       RUNTIME_BFF_URL: http://localhost:9002
     cors: true
   - name: rtf-manuell-komplettering-fe
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-rtf-manuell-komplettering-fe
-      tag: 0.0.3
+      tag: 0.0.4
     runtimeConfig:
       RUNTIME_BFF_URL: http://localhost:9004
     cors: true
   - name: bekraftabeslut-fe
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-bekraftabeslut-fe
-      tag: 0.0.5
+      tag: 0.0.6
     runtimeConfig:
       RUNTIME_BFF_URL: http://localhost:9003
     cors: true
   - name: regel-kommunicering-fe
     image:
       repository: ghcr.io/forsakringskassan/rimfrost-regel-kommunicering-fe
-      tag: 0.0.2
+      tag: 0.0.4
     runtimeConfig:
       RUNTIME_BFF_URL: http://localhost:9007
     cors: true

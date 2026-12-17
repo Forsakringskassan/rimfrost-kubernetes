@@ -69,6 +69,7 @@ forward_service '-template-micro-fe-bff$' 9009 template_micro_fe_bff 9009
 forward_service '-process-vah-bff$' 9005 process_vah_bff 9005
 forward_service '-process-vab-bff$' 9006 process_vab_bff 9006
 forward_service '-kommunicering-bff$' 9007 regel_kommunicering_bff 9007
+forward_service '-informationsutbyte-bff$' 9008 informationsutbyte_bff 9008
 
 # FE apps (static httpd containers, no /q/health — see wait_for_http below)
 forward_service '-portal-handlaggare$' 8894 portal_handlaggare
@@ -121,7 +122,7 @@ wait_for_http() {
 }
 
 wait_for_health 8888 workflow && wait_for_health 8889 uppgiftslager && wait_for_health 8890 rtf-manuell && wait_for_health 8891 bekraftabeslut && wait_for_health 8892 sid && wait_for_health 8893 team && wait_for_health 8899 rtf-manuell-komplettering && wait_for_health 8901 identitet-prenumeration && wait_for_health 8902 handlaggning && wait_for_health 8903 regel-kommunicering \
-  && wait_for_health 9001 portal-bff && wait_for_health 9091 portal-admin-bff && wait_for_health 9002 rtf-manuell-bff && wait_for_health 9003 bekraftabeslut-bff && wait_for_health 9004 rtf-manuell-komplettering-bff && wait_for_health 9009 template-micro-fe-bff && wait_for_health 9005 process-vah-bff && wait_for_health 9006 process-vab-bff && wait_for_health 9007 regel-kommunicering-bff \
+  && wait_for_health 9001 portal-bff && wait_for_health 9091 portal-admin-bff && wait_for_health 9002 rtf-manuell-bff && wait_for_health 9003 bekraftabeslut-bff && wait_for_health 9004 rtf-manuell-komplettering-bff && wait_for_health 9009 template-micro-fe-bff && wait_for_health 9005 process-vah-bff && wait_for_health 9006 process-vab-bff && wait_for_health 9007 regel-kommunicering-bff && wait_for_health 9008 informationsutbyte-bff \
   && wait_for_http 8894 portal-handlaggare && wait_for_http 8895 portal-admin-fe && wait_for_http 8896 rtf-manuell-fe && wait_for_http 8897 bekraftabeslut-fe && wait_for_http 8898 template-micro-fe && wait_for_http 8900 rtf-manuell-komplettering-fe && wait_for_http 8904 process-vah-fe && wait_for_http 8905 process-vab-fe && wait_for_http 8906 regel-kommunicering-fe
 
 # Debug port-forward for rtf-manuell (opt-in via --debug)

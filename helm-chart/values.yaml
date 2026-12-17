@@ -279,7 +279,7 @@ quarkus:
       repository: ghcr.io/forsakringskassan/rimfrost-service-informationsutbyte
       tag: 0.0.2
     env:
-      - name: INFORMATIONSREGISTRERING_URL
+      - name: INFORMATIONSREGISTRERING_API_BASE_URL
         value: "http://rimfrost-k8s-informationsregistrering:8080"
     waitForKafka: false
   - name: workflow

@@ -439,8 +439,10 @@ abstract class RimfrostTestSupport
             + " — call sendYrkandeRequest first");
 
       var searchRequest = new PostUppgifterIndividUnassignableRequest();
-      searchRequest.setIdTyp(idTyp);
-      searchRequest.setIdVarde(pnr);
+      var individ = new se.fk.rimfrost.oul.handlaggning.jaxrsspec.controllers.generatedsource.model.Idtyp();
+      individ.setTypId(idTyp);
+      individ.setVarde(pnr);
+      searchRequest.setIndivid(individ);
       searchRequest.setStatuses(List.of(PostUppgifterIndividUnassignableRequest.StatusesEnum.NY));
       var search = HttpRequest.newBuilder()
             .uri(URI.create(UPPGIFTER_URL + "/individ/unassignable"))
@@ -839,8 +841,10 @@ abstract class RimfrostTestSupport
          throws IOException, InterruptedException
    {
       var triggerRequest = new TriggerRequest();
-      triggerRequest.setIdtyp(idtyp);
-      triggerRequest.setIdvarde(idvarde);
+      var individ = new se.fk.rimfrost.service.identitet.prenumeration.test.jaxrsspec.controllers.generatedsource.model.Idtyp();
+      individ.setTypId(idtyp);
+      individ.setVarde(idvarde);
+      triggerRequest.setIndivid(individ);
       var request = HttpRequest.newBuilder()
             .uri(URI.create(IDENTITET_PRENUMERATION_BASE_URL + "/test/identitet-data-changed"))
             .header("Content-Type", "application/json")

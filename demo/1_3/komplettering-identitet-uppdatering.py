@@ -437,8 +437,7 @@ def _(
 
     _url = f"{OUL_BASE_URL}/uppgifter/individ/unassignable"
     _body = {
-        "id_typ": IDTYP_PERSONNUMMER,
-        "id_varde": INDIVID_PNR,
+        "individ": {"typId": IDTYP_PERSONNUMMER, "varde": INDIVID_PNR},
         "statuses": ["Ny"],
     }
     _headers = {
@@ -799,7 +798,7 @@ def _(
     _render(kafka_status="waiting")
 
     _url = f"{IDENTITET_PRENUMERATION_BASE_URL}/test/identitet-data-changed"
-    _body = {"idtyp": IDTYP_PERSONNUMMER, "idvarde": INDIVID_PNR}
+    _body = {"individ": {"typId": IDTYP_PERSONNUMMER, "varde": INDIVID_PNR}}
     _r = httpx.post(
         _url,
         headers={"Content-Type": "application/json"},
@@ -872,7 +871,7 @@ def _(
     mo.stop(not identitet_event_sent, mo.md("⚠️ Kör Steg 6 först."))
 
     _url = f"{OUL_BASE_URL}/uppgifter/individ/unassignable"
-    _body = {"id_typ": IDTYP_PERSONNUMMER, "id_varde": INDIVID_PNR}
+    _body = {"individ": {"typId": IDTYP_PERSONNUMMER, "varde": INDIVID_PNR}}
     _headers = {
         "Content-Type": "application/json",
         "Authorization": f"Bearer {HANDLAGGARE_TYP_ID}:{HANDLAGGARE_VARDE}",
